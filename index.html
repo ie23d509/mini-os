@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini OS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4b6cb7 100%);
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Desktop Shortcuts */
+    .desktop {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: fit-content;
+    }
+
+    .shortcut {
+      width: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .shortcut:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .shortcut .icon {
+      font-size: 32px;
+    }
+
+    /* Windows (Цонхны загвар) */
+    .window {
+      position: fixed;
+      top: 60px;
+      left: 140px;
+      width: 360px;
+      min-height: 220px;
+      background: #f9f9fb;
+      border-radius: 10px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.35);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.4);
+      z-index: 10;
+    }
+
+    .window.open {
+      display: flex;
+    }
+
+    .window.minimized {
+      display: none;
+    }
+
+    .window-header {
+      background: #23293a;
+      color: white;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: move;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .window-controls button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .window-controls button:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .window-controls .close-btn:hover {
+      background: #e74c3c;
+    }
+
+    .window-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      user-select: text;
+    }
+
+    /* Notepad */
+    #notepadText {
+      width: 100%;
+      height: 220px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+      font-family: Consolas, monospace;
+    }
+
+    .notepad-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 5px;
+      background: #2a5298;
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn:hover {
+      background: #1e3c72;
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+    }
+
+    .btn-danger:hover {
+      background: #c0392b;
+    }
+
+    /* Calculator */
+    #calcWin {
+      width: 260px;
+    }
+
+    #calcDisplay {
+      width: 100%;
+      padding: 10px;
+      font-size: 22px;
+      text-align: right;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      background: #f4f6f9;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .calc-btn {
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #f8f9fa;
+      cursor: pointer;
+    }
+
+    .calc-btn:hover {
+      background: #e2e6ea;
+    }
+
+    .calc-btn.op {
+      background: #2a5298;
+      color: white;
+      border: none;
+    }
+
+    .calc-btn.op:hover {
+      background: #1e3c72;
+    }
+
+    /* Task Manager */
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      background: #f0f3f8;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    /* Settings & Wallpaper */
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 10px 0 14px 0;
+    }
+
+    .wp-option {
+      height: 60px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: flex-end;
+      padding: 4px 6px;
+      color: white;
+      font-size: 11px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .wp-option:hover {
+      border-color: #2a5298;
+    }
+
+    .upload-wp {
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    /* Taskbar */
+    .taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 46px;
+      background: rgba(20, 20, 30, 0.88);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      color: white;
+      z-index: 1000;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .taskbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .start-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .start-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .taskbar-apps {
+      display: flex;
+      gap: 6px;
+      margin-left: 8px;
+    }
+
+    .tb-app {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      border-bottom: 2px solid #4da6ff;
+    }
+
+    .tb-app.is-minimized {
+      opacity: 0.65;
+      border-bottom-color: transparent;
+    }
+
+    .tb-app:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .clock {
+      font-size: 13px;
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    /* Start Menu */
+    .start-menu {
+      position: fixed;
+      bottom: 54px;
+      left: 12px;
+      width: 240px;
+      background: rgba(30, 30, 45, 0.94);
+      backdrop-filter: blur(16px);
+      border-radius: 10px;
+      padding: 12px;
+      color: white;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.12);
+      z-index: 999;
+    }
+
+    .start-menu.open {
+      display: flex;
+    }
+
+    .start-menu-title {
+      font-size: 12px;
+      color: #aaa;
+      padding: 4px 8px;
+    }
+
+    .menu-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .menu-item:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Desktop дүрсүүд -->
+  <div class="desktop">
+    <div class="shortcut" ondblclick="openApp('notepadWin')">
+      <div class="icon">📝</div>
+      <span>Notepad</span>
+    </div>
+    <div class="shortcut" ondblclick="openApp('calcWin')">
+      <div class="icon">🧮</div>
+      <span>Calculator</span>
+    </div>
+    <div class="shortcut" ondblclick="openApp('taskWin')">
+      <div class="icon">📊</div>
+      <span>Task Manager</span>
+    </div>
+    <div class="shortcut" ondblclick="openApp('settingsWin')">
+      <div class="icon">⚙️</div>
+      <span>Settings</span>
+    </div>
+  </div>
+
+  <!-- Notepad Цонх -->
+  <div class="window" id="notepadWin" data-name="📝 Notepad" style="top: 60px; left: 140px;">
+    <div class="window-header" onmousedown="startDrag(event, 'notepadWin')">
+      <span>📝 Notepad</span>
+      <div class="window-controls">
+        <button title="Minimize" onclick="minimizeApp('notepadWin')">—</button>
+        <button class="close-btn" title="Close" onclick="closeApp('notepadWin')">✕</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <textarea id="notepadText" placeholder="Энд тэмдэглэлээ бичнэ үү..."></textarea>
+      <div class="notepad-actions">
+        <button class="btn" onclick="saveNote()">Хадгалах</button>
+        <button class="btn" onclick="downloadNote()">.txt татах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calculator Цонх -->
+  <div class="window" id="calcWin" data-name="🧮 Calculator" style="top: 90px; left: 260px;">
+    <div class="window-header" onmousedown="startDrag(event, 'calcWin')">
+      <span>🧮 Calculator</span>
+      <div class="window-controls">
+        <button title="Minimize" onclick="minimizeApp('calcWin')">—</button>
+        <button class="close-btn" title="Close" onclick="closeApp('calcWin')">✕</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <input type="text" id="calcDisplay" readonly value="">
+      <div class="calc-grid">
+        <button class="calc-btn" onclick="calcClear()">C</button>
+        <button class="calc-btn" onclick="calcAdd('(')">(</button>
+        <button class="calc-btn" onclick="calcAdd(')')">)</button>
+        <button class="calc-btn op" onclick="calcAdd('/')">÷</button>
+        <button class="calc-btn" onclick="calcAdd('7')">7</button>
+        <button class="calc-btn" onclick="calcAdd('8')">8</button>
+        <button class="calc-btn" onclick="calcAdd('9')">9</button>
+        <button class="calc-btn op" onclick="calcAdd('*')">×</button>
+        <button class="calc-btn" onclick="calcAdd('4')">4</button>
+        <button class="calc-btn" onclick="calcAdd('5')">5</button>
+        <button class="calc-btn" onclick="calcAdd('6')">6</button>
+        <button class="calc-btn op" onclick="calcAdd('-')">−</button>
+        <button class="calc-btn" onclick="calcAdd('1')">1</button>
+        <button class="calc-btn" onclick="calcAdd('2')">2</button>
+        <button class="calc-btn" onclick="calcAdd('3')">3</button>
+        <button class="calc-btn op" onclick="calcAdd('+')">+</button>
+        <button class="calc-btn" onclick="calcAdd('0')" style="grid-column: span 2;">0</button>
+        <button class="calc-btn" onclick="calcAdd('.')">.</button>
+        <button class="calc-btn op" onclick="calcEval()">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Manager Цонх -->
+  <div class="window" id="taskWin" data-name="📊 Task Manager" style="top: 120px; left: 380px;">
+    <div class="window-header" onmousedown="startDrag(event, 'taskWin')">
+      <span>📊 Task Manager</span>
+      <div class="window-controls">
+        <button title="Minimize" onclick="minimizeApp('taskWin')">—</button>
+        <button class="close-btn" title="Close" onclick="closeApp('taskWin')">✕</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="stats">
+        <span>CPU: <strong id="cpuStat">12%</strong></span>
+        <span>RAM: <strong id="ramStat">28%</strong></span>
+      </div>
+      <div id="taskList"></div>
+    </div>
+  </div>
+
+  <!-- Settings Цонх -->
+  <div class="window" id="settingsWin" data-name="⚙️ Settings" style="top: 140px; left: 480px;">
+    <div class="window-header" onmousedown="startDrag(event, 'settingsWin')">
+      <span>⚙️ Settings</span>
+      <div class="window-controls">
+        <button title="Minimize" onclick="minimizeApp('settingsWin')">—</button>
+        <button class="close-btn" title="Close" onclick="closeApp('settingsWin')">✕</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <strong style="font-size:14px;">Арын дэлгэц (Wallpaper) сонгох:</strong>
+      <div class="wallpaper-grid">
+        <div class="wp-option" style="background: linear-gradient(135deg, #1e3c72, #4b6cb7);" onclick="setWallpaper('linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4b6cb7 100%)')">Цэнхэр</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);" onclick="setWallpaper('linear-gradient(135deg, #0f2027, #203a43, #2c5364)')">Шөнийн</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #ff512f, #dd2476);" onclick="setWallpaper('linear-gradient(135deg, #ff512f, #dd2476)')">Нар жаргах</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #11998e, #38ef7d);" onclick="setWallpaper('linear-gradient(135deg, #11998e, #38ef7d)')">Ногоон</div>
+      </div>
+      <div class="upload-wp">
+        <label for="wpUpload" style="font-weight:600;">Эсвэл өөрийн зураг оруулах:</label><br>
+        <input type="file" id="wpUpload" accept="image/*" style="margin-top:6px;" onchange="uploadWallpaper(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Menu -->
+  <div class="start-menu" id="startMenu">
+    <div class="start-menu-title">Аппликейшнууд</div>
+    <div class="menu-item" onclick="openApp('notepadWin')">📝 Notepad</div>
+    <div class="menu-item" onclick="openApp('calcWin')">🧮 Calculator</div>
+    <div class="menu-item" onclick="openApp('taskWin')">📊 Task Manager</div>
+    <div class="menu-item" onclick="openApp('settingsWin')">⚙️ Settings</div>
+  </div>
+
+  <!-- Taskbar -->
+  <div class="taskbar">
+    <div class="taskbar-left">
+      <button class="start-btn" onclick="toggleStartMenu()">⊞ Start</button>
+      <div class="taskbar-apps" id="taskbarApps"></div>
+    </div>
+    <div class="clock" id="clock">00:00</div>
+  </div>
+
+  <script>
+    let topZ = 10;
+
+    // Start Menu
+    function toggleStartMenu() {
+      document.getElementById('startMenu').classList.toggle('open');
+    }
+
+    // Цонх нээх / хаах / жижигсгэх
+    function openApp(id) {
+      const win = document.getElementById(id);
+      win.classList.add('open');
+      win.classList.remove('minimized');
+      win.style.zIndex = ++topZ;
+      document.getElementById('startMenu').classList.remove('open');
+      refreshSystemUI();
+    }
+
+    function minimizeApp(id) {
+      const win = document.getElementById(id);
+      win.classList.add('minimized');
+      refreshSystemUI();
+    }
+
+    function closeApp(id) {
+      const win = document.getElementById(id);
+      win.classList.remove('open');
+      win.classList.remove('minimized');
+      refreshSystemUI();
+    }
+
+    function toggleTaskbarApp(id) {
+      const win = document.getElementById(id);
+      if (win.classList.contains('minimized')) {
+        win.classList.remove('minimized');
+        win.style.zIndex = ++topZ;
+      } else {
+        win.classList.add('minimized');
+      }
+      refreshSystemUI();
+    }
+
+    // Цонх чирж зөөх (Drag & Drop)
+    let dragWin = null, offsetX = 0, offsetY = 0;
+
+    function startDrag(e, id) {
+      if (e.target.tagName === 'BUTTON') return;
+      dragWin = document.getElementById(id);
+      dragWin.style.zIndex = ++topZ;
+      offsetX = e.clientX - dragWin.offsetLeft;
+      offsetY = e.clientY - dragWin.offsetTop;
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      if (!dragWin) return;
+      dragWin.style.left = (e.clientX - offsetX) + 'px';
+      dragWin.style.top = Math.max(0, e.clientY - offsetY) + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+      dragWin = null;
+    });
+
+    // Wallpaper солих
+    const savedWp = localStorage.getItem('miniOsWallpaper');
+    if (savedWp) {
+      document.body.style.background = savedWp;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+    }
+
+    function setWallpaper(bg) {
+      document.body.style.background = bg;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      localStorage.setItem('miniOsWallpaper', bg);
+    }
+
+    function uploadWallpaper(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const bgUrl = `url('${e.target.result}') center/cover no-repeat`;
+        setWallpaper(bgUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Notepad хадгалах / татах
+    const notepadText = document.getElementById('notepadText');
+    notepadText.value = localStorage.getItem('miniOsNote') || '';
+
+    function saveNote() {
+      localStorage.setItem('miniOsNote', notepadText.value);
+      alert('Тэмдэглэл хадгалагдлаа!');
+    }
+
+    function downloadNote() {
+      const blob = new Blob([notepadText.value], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'note.txt';
+      a.click();
+    }
+
+    // Calculator
+    const calcDisplay = document.getElementById('calcDisplay');
+    function calcAdd(val) { calcDisplay.value += val; }
+    function calcClear() { calcDisplay.value = ''; }
+    function calcEval() {
+      try {
+        calcDisplay.value = eval(calcDisplay.value) ?? '';
+      } catch {
+        calcDisplay.value = 'Алдаа';
+      }
+    }
+
+    // Taskbar & Task Manager шинэчлэх
+    function refreshSystemUI() {
+      const openWins = Array.from(document.querySelectorAll('.window.open'));
+      const taskbarApps = document.getElementById('taskbarApps');
+      const taskList = document.getElementById('taskList');
+
+      taskbarApps.innerHTML = '';
+      taskList.innerHTML = '';
+
+      if (openWins.length === 0) {
+        taskList.innerHTML = '<div style="color:#888; font-size:13px;">Нээлттэй апп алга.</div>';
+      }
+
+      openWins.forEach(win => {
+        const name = win.getAttribute('data-name');
+        const isMin = win.classList.contains('minimized');
+
+        // Taskbar товч
+        const tbBtn = document.createElement('button');
+        tbBtn.className = 'tb-app' + (isMin ? ' is-minimized' : '');
+        tbBtn.textContent = name;
+        tbBtn.onclick = () => toggleTaskbarApp(win.id);
+        taskbarApps.appendChild(tbBtn);
+
+        // Task Manager мөр
+        const row = document.createElement('div');
+        row.className = 'task-item';
+        const status = isMin ? ' (Minimized)' : '';
+        row.innerHTML = `<span>${name}<small style="color:#888;">${status}</small></span><button class="btn btn-danger" onclick="closeApp('${win.id}')">End Task</button>`;
+        taskList.appendChild(row);
+      });
+
+      // CPU/RAM ачаалал
+      document.getElementById('cpuStat').textContent = (5 + openWins.length * 9 + Math.floor(Math.random() * 5)) + '%';
+      document.getElementById('ramStat').textContent = (18 + openWins.length * 14) + '%';
+    }
+
+    // Цаг болон огноо
+    function updateClock() {
+      const now = new Date();
+      const time = now.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' });
+      const date = now.toLocaleDateString('mn-MN');
+      document.getElementById('clock').innerHTML = `${time}<br><span style="font-size:11px; color:#ccc;">${date}</span>`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+    refreshSystemUI();
+  </script>
+
+</body>
+</html>
