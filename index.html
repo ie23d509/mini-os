@@ -3,134 +3,270 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mini OS</title>
+  <title>NovaOS — Web Desktop</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
     body {
       height: 100vh;
       overflow: hidden;
-      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4b6cb7 100%);
+      background: radial-gradient(circle at 20% 20%, #3a1c71, #d76d77 50%, #ffaf7b 100%);
       background-size: cover;
       background-position: center;
       position: relative;
       user-select: none;
     }
 
-    /* Desktop Shortcuts */
+    /* Desktop Grid */
     .desktop {
       padding: 20px;
+      height: calc(100vh - 58px);
       display: flex;
       flex-direction: column;
-      gap: 20px;
-      width: fit-content;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 14px;
     }
 
     .shortcut {
-      width: 82px;
+      width: 86px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      padding: 8px;
-      border-radius: 6px;
+      padding: 10px 6px;
+      border-radius: 10px;
       cursor: pointer;
       color: white;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      text-shadow: 0 2px 5px rgba(0,0,0,0.65);
       text-align: center;
-      font-size: 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background 0.15s, transform 0.1s;
     }
 
     .shortcut:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+    }
+
+    .shortcut:active {
+      transform: scale(0.95);
     }
 
     .shortcut .icon {
-      font-size: 32px;
+      font-size: 34px;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
     }
 
-    /* Windows (Цонхны загвар) */
+    /* Right-click Context Menu */
+    .context-menu {
+      position: fixed;
+      background: rgba(25, 28, 38, 0.92);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 6px;
+      width: 200px;
+      color: white;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      z-index: 2000;
+    }
+
+    .context-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .context-item:hover {
+      background: rgba(255,255,255,0.16);
+    }
+
+    .context-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.12);
+      margin: 4px 0;
+    }
+
+    /* Windows */
     .window {
       position: fixed;
-      top: 60px;
-      left: 140px;
-      width: 360px;
-      min-height: 220px;
-      background: #f9f9fb;
-      border-radius: 10px;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.35);
+      top: 70px;
+      left: 160px;
+      width: 440px;
+      min-height: 280px;
+      background: rgba(250, 251, 255, 0.95);
+      backdrop-filter: blur(18px);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
       display: none;
       flex-direction: column;
       overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.4);
+      border: 1px solid rgba(255,255,255,0.65);
       z-index: 10;
     }
 
-    .window.open {
-      display: flex;
-    }
-
-    .window.minimized {
-      display: none;
+    .window.open { display: flex; }
+    .window.minimized { display: none; }
+    .window.maximized {
+      top: 10px !important;
+      left: 10px !important;
+      width: calc(100vw - 20px) !important;
+      height: calc(100vh - 76px) !important;
     }
 
     .window-header {
-      background: #23293a;
+      background: rgba(24, 28, 42, 0.92);
       color: white;
-      padding: 8px 12px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: move;
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13.5px;
+      font-weight: 600;
     }
 
     .window-controls {
       display: flex;
-      gap: 4px;
+      gap: 6px;
     }
 
-    .window-controls button {
-      background: none;
+    .win-btn {
+      width: 26px;
+      height: 22px;
+      background: rgba(255,255,255,0.08);
       border: none;
       color: white;
-      font-size: 14px;
+      font-size: 12px;
       cursor: pointer;
-      padding: 2px 8px;
-      border-radius: 4px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .window-controls button:hover {
-      background: rgba(255,255,255,0.2);
-    }
-
-    .window-controls .close-btn:hover {
-      background: #e74c3c;
-    }
+    .win-btn:hover { background: rgba(255,255,255,0.22); }
+    .win-btn.close-btn:hover { background: #e74c3c; }
 
     .window-body {
-      padding: 12px;
+      padding: 14px;
       flex: 1;
       display: flex;
       flex-direction: column;
-      background: #ffffff;
+      overflow: auto;
       user-select: text;
     }
 
+    /* Buttons & Inputs */
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 7px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .btn:hover { background: #4338ca; }
+    .btn-ghost { background: #e5e7eb; color: #1f2937; }
+    .btn-ghost:hover { background: #d1d5db; }
+    .btn-danger { background: #ef4444; }
+    .btn-danger:hover { background: #dc2626; }
+
+    /* File Explorer */
+    .explorer-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .path-bar {
+      background: #f3f4f6;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: #374151;
+      flex: 1;
+      font-family: Consolas, monospace;
+    }
+
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 10px;
+    }
+
+    .file-card {
+      padding: 10px 6px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .file-card:hover {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
+
+    .file-card .f-icon { font-size: 30px; }
+    .file-card .del-x {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      cursor: pointer;
+      display: none;
+    }
+    .file-card:hover .del-x { display: block; }
+
     /* Notepad */
+    #notepadFileName {
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
     #notepadText {
       width: 100%;
-      height: 220px;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      padding: 8px;
-      font-size: 14px;
+      flex: 1;
+      min-height: 200px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13.5px;
       resize: none;
       outline: none;
       font-family: Consolas, monospace;
@@ -143,285 +279,282 @@
       justify-content: flex-end;
     }
 
-    .btn {
-      padding: 6px 12px;
-      border: none;
-      border-radius: 5px;
-      background: #2a5298;
-      color: white;
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    .btn:hover {
-      background: #1e3c72;
-    }
-
-    .btn-danger {
-      background: #e74c3c;
-    }
-
-    .btn-danger:hover {
-      background: #c0392b;
-    }
-
     /* Calculator */
-    #calcWin {
-      width: 260px;
-    }
-
+    #calcWin { width: 270px; }
     #calcDisplay {
       width: 100%;
-      padding: 10px;
+      padding: 12px;
       font-size: 22px;
       text-align: right;
-      border: 1px solid #ddd;
-      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
       margin-bottom: 10px;
-      background: #f4f6f9;
+      background: #f9fafb;
     }
-
     .calc-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
     }
-
     .calc-btn {
       padding: 12px;
-      font-size: 16px;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      background: #f8f9fa;
+      font-size: 15px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #f9fafb;
       cursor: pointer;
+      font-weight: 500;
     }
+    .calc-btn:hover { background: #e5e7eb; }
+    .calc-btn.op { background: #4f46e5; color: white; border: none; }
+    .calc-btn.op:hover { background: #4338ca; }
 
-    .calc-btn:hover {
-      background: #e2e6ea;
+    /* Terminal */
+    #termWin { width: 460px; }
+    .term-body {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      padding: 12px;
+      flex: 1;
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
     }
-
-    .calc-btn.op {
-      background: #2a5298;
-      color: white;
+    .term-line { margin-bottom: 4px; white-space: pre-wrap; }
+    .term-input-row { display: flex; gap: 6px; margin-top: 6px; }
+    .term-prompt { color: #38bdf8; }
+    #termInput {
+      background: transparent;
       border: none;
-    }
-
-    .calc-btn.op:hover {
-      background: #1e3c72;
+      color: #f8fafc;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      outline: none;
+      flex: 1;
     }
 
     /* Task Manager */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      background: #eef2ff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #312e81;
+    }
     .task-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px;
-      border-bottom: 1px solid #eee;
-      font-size: 14px;
+      padding: 8px 6px;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 13.5px;
     }
 
-    .stats {
-      display: flex;
-      justify-content: space-between;
-      background: #f0f3f8;
-      padding: 8px 12px;
-      border-radius: 6px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-
-    /* Settings & Wallpaper */
+    /* Settings */
     .wallpaper-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin: 10px 0 14px 0;
     }
-
     .wp-option {
       height: 60px;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       border: 2px solid transparent;
       display: flex;
       align-items: flex-end;
-      padding: 4px 6px;
+      padding: 6px 8px;
       color: white;
-      font-size: 11px;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
     }
+    .wp-option:hover { border-color: #4f46e5; }
 
-    .wp-option:hover {
-      border-color: #2a5298;
-    }
-
-    .upload-wp {
-      margin-top: 6px;
-      font-size: 13px;
-    }
-
-    /* Taskbar */
+    /* Centered Glass Taskbar */
     .taskbar {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 46px;
-      background: rgba(20, 20, 30, 0.88);
-      backdrop-filter: blur(12px);
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 48px;
+      padding: 0 14px;
+      background: rgba(18, 22, 34, 0.78);
+      backdrop-filter: blur(20px);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
+      gap: 10px;
       color: white;
       z-index: 1000;
-      border-top: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .taskbar-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      max-width: 96vw;
     }
 
     .start-btn {
-      background: rgba(255, 255, 255, 0.15);
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
       border: none;
       color: white;
-      padding: 6px 14px;
-      border-radius: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
+    .start-btn:hover { filter: brightness(1.1); }
 
-    .start-btn:hover {
-      background: rgba(255, 255, 255, 0.25);
+    .taskbar-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(255,255,255,0.18);
     }
 
     .taskbar-apps {
       display: flex;
+      align-items: center;
       gap: 6px;
-      margin-left: 8px;
+      overflow-x: auto;
     }
 
     .tb-app {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.14);
       border: none;
       color: white;
-      padding: 5px 10px;
-      border-radius: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
       cursor: pointer;
-      font-size: 13px;
-      border-bottom: 2px solid #4da6ff;
+      font-size: 12.5px;
+      border-bottom: 2px solid #818cf8;
+      white-space: nowrap;
     }
-
-    .tb-app.is-minimized {
-      opacity: 0.65;
-      border-bottom-color: transparent;
-    }
-
-    .tb-app:hover {
-      background: rgba(255, 255, 255, 0.28);
-    }
+    .tb-app.is-minimized { opacity: 0.55; border-bottom-color: transparent; }
+    .tb-app:hover { background: rgba(255, 255, 255, 0.25); }
 
     .clock {
-      font-size: 13px;
+      font-size: 11.5px;
       text-align: right;
-      line-height: 1.2;
+      line-height: 1.25;
+      padding-left: 6px;
+      white-space: nowrap;
     }
 
     /* Start Menu */
     .start-menu {
       position: fixed;
-      bottom: 54px;
-      left: 12px;
-      width: 240px;
-      background: rgba(30, 30, 45, 0.94);
-      backdrop-filter: blur(16px);
-      border-radius: 10px;
-      padding: 12px;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      background: rgba(22, 26, 40, 0.92);
+      backdrop-filter: blur(22px);
+      border-radius: 16px;
+      padding: 14px;
       color: white;
       display: none;
       flex-direction: column;
-      gap: 6px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-      border: 1px solid rgba(255,255,255,0.12);
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.16);
       z-index: 999;
     }
+    .start-menu.open { display: flex; }
 
-    .start-menu.open {
-      display: flex;
+    .start-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
     }
-
-    .start-menu-title {
-      font-size: 12px;
-      color: #aaa;
-      padding: 4px 8px;
-    }
-
-    .menu-item {
-      padding: 8px 10px;
-      border-radius: 6px;
+    .menu-tile {
+      padding: 12px 6px;
+      border-radius: 10px;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      font-size: 14px;
+      gap: 6px;
+      font-size: 12px;
+      background: rgba(255,255,255,0.06);
     }
-
-    .menu-item:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
+    .menu-tile:hover { background: rgba(255,255,255,0.18); }
+    .menu-tile .m-icon { font-size: 24px; }
   </style>
 </head>
-<body>
+<body onclick="hideContextMenu(event)" oncontextmenu="showContextMenu(event)">
 
-  <!-- Desktop дүрсүүд -->
-  <div class="desktop">
-    <div class="shortcut" ondblclick="openApp('notepadWin')">
-      <div class="icon">📝</div>
-      <span>Notepad</span>
-    </div>
-    <div class="shortcut" ondblclick="openApp('calcWin')">
-      <div class="icon">🧮</div>
-      <span>Calculator</span>
-    </div>
-    <div class="shortcut" ondblclick="openApp('taskWin')">
-      <div class="icon">📊</div>
-      <span>Task Manager</span>
-    </div>
-    <div class="shortcut" ondblclick="openApp('settingsWin')">
-      <div class="icon">⚙️</div>
-      <span>Settings</span>
-    </div>
+  <!-- Desktop Shortcuts -->
+  <div class="desktop" id="desktop"></div>
+
+  <!-- Right-Click Context Menu -->
+  <div class="context-menu" id="contextMenu">
+    <div class="context-item" onclick="createNewFolderPrompt()">📁 Шинэ фолдер үүсгэх</div>
+    <div class="context-item" onclick="createNewFilePrompt()">📄 Шинэ файл үүсгэх</div>
+    <div class="context-divider"></div>
+    <div class="context-item" onclick="openApp('filesWin')">🗂️ My Files нээх</div>
+    <div class="context-item" onclick="openApp('termWin')">💻 Terminal нээх</div>
+    <div class="context-item" onclick="openApp('settingsWin')">🎨 Wallpaper солих</div>
+    <div class="context-divider"></div>
+    <div class="context-item" onclick="renderDesktop(); renderExplorer();">🔄 Refresh</div>
   </div>
 
-  <!-- Notepad Цонх -->
-  <div class="window" id="notepadWin" data-name="📝 Notepad" style="top: 60px; left: 140px;">
-    <div class="window-header" onmousedown="startDrag(event, 'notepadWin')">
-      <span>📝 Notepad</span>
+  <!-- File Explorer -->
+  <div class="window" id="filesWin" data-name="📁 My Files" style="top: 60px; left: 130px; width: 520px; height: 340px;">
+    <div class="window-header" onmousedown="startDrag(event, 'filesWin')">
+      <span>📁 File Explorer — My Files</span>
       <div class="window-controls">
-        <button title="Minimize" onclick="minimizeApp('notepadWin')">—</button>
-        <button class="close-btn" title="Close" onclick="closeApp('notepadWin')">✕</button>
+        <button class="win-btn" onclick="minimizeApp('filesWin')">—</button>
+        <button class="win-btn" onclick="maximizeApp('filesWin')">□</button>
+        <button class="win-btn close-btn" onclick="closeApp('filesWin')">✕</button>
       </div>
     </div>
     <div class="window-body">
+      <div class="explorer-toolbar">
+        <button class="btn btn-ghost" onclick="goUpFolder()">⬅ Буцах</button>
+        <div class="path-bar" id="pathBar">NovaOS / Desktop</div>
+        <button class="btn" onclick="createNewFolderPrompt()">+ Фолдер</button>
+        <button class="btn" onclick="createNewFilePrompt()">+ Файл</button>
+      </div>
+      <div class="file-grid" id="fileGrid"></div>
+    </div>
+  </div>
+
+  <!-- Notepad -->
+  <div class="window" id="notepadWin" data-name="📝 Notepad" style="top: 85px; left: 210px;">
+    <div class="window-header" onmousedown="startDrag(event, 'notepadWin')">
+      <span>📝 Notepad</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('notepadWin')">—</button>
+        <button class="win-btn" onclick="maximizeApp('notepadWin')">□</button>
+        <button class="win-btn close-btn" onclick="closeApp('notepadWin')">✕</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div id="notepadFileName">Файл: welcome.txt</div>
       <textarea id="notepadText" placeholder="Энд тэмдэглэлээ бичнэ үү..."></textarea>
       <div class="notepad-actions">
+        <button class="btn btn-ghost" onclick="downloadNote()">.txt татах</button>
         <button class="btn" onclick="saveNote()">Хадгалах</button>
-        <button class="btn" onclick="downloadNote()">.txt татах</button>
       </div>
     </div>
   </div>
 
-  <!-- Calculator Цонх -->
-  <div class="window" id="calcWin" data-name="🧮 Calculator" style="top: 90px; left: 260px;">
+  <!-- Calculator -->
+  <div class="window" id="calcWin" data-name="🧮 Calculator" style="top: 100px; left: 320px;">
     <div class="window-header" onmousedown="startDrag(event, 'calcWin')">
       <span>🧮 Calculator</span>
       <div class="window-controls">
-        <button title="Minimize" onclick="minimizeApp('calcWin')">—</button>
-        <button class="close-btn" title="Close" onclick="closeApp('calcWin')">✕</button>
+        <button class="win-btn" onclick="minimizeApp('calcWin')">—</button>
+        <button class="win-btn close-btn" onclick="closeApp('calcWin')">✕</button>
       </div>
     </div>
     <div class="window-body">
@@ -450,43 +583,63 @@
     </div>
   </div>
 
-  <!-- Task Manager Цонх -->
-  <div class="window" id="taskWin" data-name="📊 Task Manager" style="top: 120px; left: 380px;">
+  <!-- Terminal -->
+  <div class="window" id="termWin" data-name="💻 Terminal" style="top: 120px; left: 260px;">
+    <div class="window-header" onmousedown="startDrag(event, 'termWin')">
+      <span>💻 NovaOS Terminal</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('termWin')">—</button>
+        <button class="win-btn" onclick="maximizeApp('termWin')">□</button>
+        <button class="win-btn close-btn" onclick="closeApp('termWin')">✕</button>
+      </div>
+    </div>
+    <div class="term-body" id="termOutput" onclick="document.getElementById('termInput').focus()">
+      <div class="term-line">NovaOS v2.0 Terminal — <strong>help</strong> гэж бичээд командуудыг харна уу.</div>
+      <div class="term-input-row">
+        <span class="term-prompt">student@novaos:~$</span>
+        <input type="text" id="termInput" onkeydown="handleTermKey(event)" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Manager -->
+  <div class="window" id="taskWin" data-name="📊 Task Manager" style="top: 130px; left: 410px;">
     <div class="window-header" onmousedown="startDrag(event, 'taskWin')">
       <span>📊 Task Manager</span>
       <div class="window-controls">
-        <button title="Minimize" onclick="minimizeApp('taskWin')">—</button>
-        <button class="close-btn" title="Close" onclick="closeApp('taskWin')">✕</button>
+        <button class="win-btn" onclick="minimizeApp('taskWin')">—</button>
+        <button class="win-btn close-btn" onclick="closeApp('taskWin')">✕</button>
       </div>
     </div>
     <div class="window-body">
       <div class="stats">
         <span>CPU: <strong id="cpuStat">12%</strong></span>
         <span>RAM: <strong id="ramStat">28%</strong></span>
+        <span>Нээлттэй: <strong id="procStat">0</strong></span>
       </div>
       <div id="taskList"></div>
     </div>
   </div>
 
-  <!-- Settings Цонх -->
-  <div class="window" id="settingsWin" data-name="⚙️ Settings" style="top: 140px; left: 480px;">
+  <!-- Settings -->
+  <div class="window" id="settingsWin" data-name="⚙️ Settings" style="top: 140px; left: 460px;">
     <div class="window-header" onmousedown="startDrag(event, 'settingsWin')">
       <span>⚙️ Settings</span>
       <div class="window-controls">
-        <button title="Minimize" onclick="minimizeApp('settingsWin')">—</button>
-        <button class="close-btn" title="Close" onclick="closeApp('settingsWin')">✕</button>
+        <button class="win-btn" onclick="minimizeApp('settingsWin')">—</button>
+        <button class="win-btn close-btn" onclick="closeApp('settingsWin')">✕</button>
       </div>
     </div>
     <div class="window-body">
-      <strong style="font-size:14px;">Арын дэлгэц (Wallpaper) сонгох:</strong>
+      <strong style="font-size:13.5px;">Арын дэлгэц (Wallpaper):</strong>
       <div class="wallpaper-grid">
-        <div class="wp-option" style="background: linear-gradient(135deg, #1e3c72, #4b6cb7);" onclick="setWallpaper('linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4b6cb7 100%)')">Цэнхэр</div>
-        <div class="wp-option" style="background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);" onclick="setWallpaper('linear-gradient(135deg, #0f2027, #203a43, #2c5364)')">Шөнийн</div>
-        <div class="wp-option" style="background: linear-gradient(135deg, #ff512f, #dd2476);" onclick="setWallpaper('linear-gradient(135deg, #ff512f, #dd2476)')">Нар жаргах</div>
-        <div class="wp-option" style="background: linear-gradient(135deg, #11998e, #38ef7d);" onclick="setWallpaper('linear-gradient(135deg, #11998e, #38ef7d)')">Ногоон</div>
+        <div class="wp-option" style="background: radial-gradient(circle at 20% 20%, #3a1c71, #d76d77 50%, #ffaf7b);" onclick="setWallpaper('radial-gradient(circle at 20% 20%, #3a1c71, #d76d77 50%, #ffaf7b)')">Нар жаргах</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #0f172a, #1e3a8a, #3b82f6);" onclick="setWallpaper('linear-gradient(135deg, #0f172a, #1e3a8a, #3b82f6)')">Шөнийн цэнхэр</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #065f46, #10b981, #6ee7b7);" onclick="setWallpaper('linear-gradient(135deg, #065f46, #10b981, #6ee7b7)')">Байгалийн ногоон</div>
+        <div class="wp-option" style="background: linear-gradient(135deg, #111827, #374151);" onclick="setWallpaper('linear-gradient(135deg, #111827, #374151)')">Dark Mode</div>
       </div>
-      <div class="upload-wp">
-        <label for="wpUpload" style="font-weight:600;">Эсвэл өөрийн зураг оруулах:</label><br>
+      <div style="font-size:13px;">
+        <label for="wpUpload" style="font-weight:600;">Өөрийн зураг оруулах:</label><br>
         <input type="file" id="wpUpload" accept="image/*" style="margin-top:6px;" onchange="uploadWallpaper(event)">
       </div>
     </div>
@@ -494,50 +647,230 @@
 
   <!-- Start Menu -->
   <div class="start-menu" id="startMenu">
-    <div class="start-menu-title">Аппликейшнууд</div>
-    <div class="menu-item" onclick="openApp('notepadWin')">📝 Notepad</div>
-    <div class="menu-item" onclick="openApp('calcWin')">🧮 Calculator</div>
-    <div class="menu-item" onclick="openApp('taskWin')">📊 Task Manager</div>
-    <div class="menu-item" onclick="openApp('settingsWin')">⚙️ Settings</div>
+    <div style="font-size:13px; font-weight:600; color:#e2e8f0; padding:0 4px;">NovaOS Аппууд</div>
+    <div class="start-grid">
+      <div class="menu-tile" onclick="openApp('filesWin')"><span class="m-icon">📁</span>My Files</div>
+      <div class="menu-tile" onclick="openApp('notepadWin')"><span class="m-icon">📝</span>Notepad</div>
+      <div class="menu-tile" onclick="openApp('calcWin')"><span class="m-icon">🧮</span>Calculator</div>
+      <div class="menu-tile" onclick="openApp('termWin')"><span class="m-icon">💻</span>Terminal</div>
+      <div class="menu-tile" onclick="openApp('taskWin')"><span class="m-icon">📊</span>Tasks</div>
+      <div class="menu-tile" onclick="openApp('settingsWin')"><span class="m-icon">⚙️</span>Settings</div>
+    </div>
   </div>
 
-  <!-- Taskbar -->
+  <!-- Centered Glass Taskbar -->
   <div class="taskbar">
-    <div class="taskbar-left">
-      <button class="start-btn" onclick="toggleStartMenu()">⊞ Start</button>
-      <div class="taskbar-apps" id="taskbarApps"></div>
-    </div>
+    <button class="start-btn" onclick="toggleStartMenu()">✦ Nova</button>
+    <div class="taskbar-divider"></div>
+    <div class="taskbar-apps" id="taskbarApps"></div>
+    <div class="taskbar-divider"></div>
     <div class="clock" id="clock">00:00</div>
   </div>
 
   <script>
+    // ---------- Virtual File System (localStorage-д хадгалагдана) ----------
+    const defaultFS = {
+      name: 'Desktop',
+      type: 'folder',
+      children: [
+        {
+          name: 'Documents',
+          type: 'folder',
+          children: [
+            { name: 'welcome.txt', type: 'file', content: 'Сайн байна уу! Энэ бол NovaOS-ийн виртуал файл систем юм.' }
+          ]
+        },
+        {
+          name: 'Projects',
+          type: 'folder',
+          children: [
+            { name: 'todo.txt', type: 'file', content: '1. File Explorer шалгах\n2. Terminal турших\n3. Багшдаа үзүүлэх' }
+          ]
+        }
+      ]
+    };
+
+    let fs = JSON.parse(localStorage.getItem('novaOsFS')) || defaultFS;
+    let currentPath = []; // [] = Desktop root
+    let currentNoteRef = null;
+
+    function saveFS() {
+      localStorage.setItem('novaOsFS', JSON.stringify(fs));
+    }
+
+    function getCurrentFolder() {
+      let node = fs;
+      for (const part of currentPath) {
+        node = node.children.find(c => c.type === 'folder' && c.name === part);
+      }
+      return node;
+    }
+
+    // ---------- Desktop Shortcuts ----------
+    const systemApps = [
+      { id: 'filesWin', icon: '📁', label: 'My Files' },
+      { id: 'notepadWin', icon: '📝', label: 'Notepad' },
+      { id: 'calcWin', icon: '🧮', label: 'Calculator' },
+      { id: 'termWin', icon: '💻', label: 'Terminal' },
+      { id: 'taskWin', icon: '📊', label: 'Task Manager' },
+      { id: 'settingsWin', icon: '⚙️', label: 'Settings' }
+    ];
+
+    function renderDesktop() {
+      const desktop = document.getElementById('desktop');
+      desktop.innerHTML = '';
+
+      systemApps.forEach(app => {
+        const el = document.createElement('div');
+        el.className = 'shortcut';
+        el.ondblclick = () => openApp(app.id);
+        el.innerHTML = `<div class="icon">${app.icon}</div><span>${app.label}</span>`;
+        desktop.appendChild(el);
+      });
+
+      // Desktop дээрх хэрэглэгчийн фолдер/файлууд
+      fs.children.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.className = 'shortcut';
+        el.ondblclick = () => {
+          if (item.type === 'folder') {
+            currentPath = [item.name];
+            openApp('filesWin');
+            renderExplorer();
+          } else {
+            openFileInNotepad(item);
+          }
+        };
+        el.innerHTML = `<div class="icon">${item.type === 'folder' ? '📂' : '📄'}</div><span>${item.name}</span>`;
+        desktop.appendChild(el);
+      });
+    }
+
+    // ---------- File Explorer ----------
+    function renderExplorer() {
+      const folder = getCurrentFolder();
+      document.getElementById('pathBar').textContent = 'NovaOS / Desktop' + (currentPath.length ? ' / ' + currentPath.join(' / ') : '');
+      const grid = document.getElementById('fileGrid');
+      grid.innerHTML = '';
+
+      if (!folder.children.length) {
+        grid.innerHTML = '<div style="color:#6b7280; font-size:13px; grid-column:1/-1;">Энэ фолдер хоосон байна.</div>';
+        return;
+      }
+
+      folder.children.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'file-card';
+        card.ondblclick = () => {
+          if (item.type === 'folder') {
+            currentPath.push(item.name);
+            renderExplorer();
+          } else {
+            openFileInNotepad(item);
+          }
+        };
+        card.innerHTML = `
+          <button class="del-x" title="Устгах" onclick="event.stopPropagation(); deleteItem(${index})">✕</button>
+          <div class="f-icon">${item.type === 'folder' ? '📂' : '📄'}</div>
+          <div>${item.name}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function goUpFolder() {
+      if (currentPath.length > 0) {
+        currentPath.pop();
+        renderExplorer();
+      }
+    }
+
+    function createNewFolderPrompt() {
+      const name = prompt('Шинэ фолдерийн нэр:');
+      if (!name) return;
+      getCurrentFolder().children.push({ name: name.trim(), type: 'folder', children: [] });
+      saveFS();
+      renderDesktop();
+      renderExplorer();
+    }
+
+    function createNewFilePrompt() {
+      let name = prompt('Шинэ файлын нэр (жишээ нь: note.txt):');
+      if (!name) return;
+      name = name.trim();
+      if (!name.includes('.')) name += '.txt';
+      const newFile = { name, type: 'file', content: '' };
+      getCurrentFolder().children.push(newFile);
+      saveFS();
+      renderDesktop();
+      renderExplorer();
+      openFileInNotepad(newFile);
+    }
+
+    function deleteItem(index) {
+      getCurrentFolder().children.splice(index, 1);
+      saveFS();
+      renderDesktop();
+      renderExplorer();
+    }
+
+    function openFileInNotepad(fileObj) {
+      currentNoteRef = fileObj;
+      document.getElementById('notepadFileName').textContent = 'Файл: ' + fileObj.name;
+      document.getElementById('notepadText').value = fileObj.content || '';
+      openApp('notepadWin');
+    }
+
+    // ---------- Context Menu ----------
+    function showContextMenu(e) {
+      if (e.target.closest('.window') || e.target.closest('.taskbar') || e.target.closest('.start-menu')) return;
+      e.preventDefault();
+      const menu = document.getElementById('contextMenu');
+      menu.style.display = 'flex';
+      menu.style.left = Math.min(e.clientX, window.innerWidth - 210) + 'px';
+      menu.style.top = Math.min(e.clientY, window.innerHeight - 220) + 'px';
+    }
+
+    function hideContextMenu(e) {
+      if (!e.target.closest('#contextMenu')) {
+        document.getElementById('contextMenu').style.display = 'none';
+      }
+      if (!e.target.closest('#startMenu') && !e.target.closest('.start-btn')) {
+        document.getElementById('startMenu').classList.remove('open');
+      }
+    }
+
+    // ---------- Window Management ----------
     let topZ = 10;
 
-    // Start Menu
     function toggleStartMenu() {
       document.getElementById('startMenu').classList.toggle('open');
     }
 
-    // Цонх нээх / хаах / жижигсгэх
     function openApp(id) {
       const win = document.getElementById(id);
       win.classList.add('open');
       win.classList.remove('minimized');
       win.style.zIndex = ++topZ;
       document.getElementById('startMenu').classList.remove('open');
+      if (id === 'filesWin') renderExplorer();
       refreshSystemUI();
     }
 
     function minimizeApp(id) {
-      const win = document.getElementById(id);
-      win.classList.add('minimized');
+      document.getElementById(id).classList.add('minimized');
       refreshSystemUI();
+    }
+
+    function maximizeApp(id) {
+      const win = document.getElementById(id);
+      win.classList.toggle('maximized');
+      win.style.zIndex = ++topZ;
     }
 
     function closeApp(id) {
       const win = document.getElementById(id);
-      win.classList.remove('open');
-      win.classList.remove('minimized');
+      win.classList.remove('open', 'minimized', 'maximized');
       refreshSystemUI();
     }
 
@@ -552,83 +885,108 @@
       refreshSystemUI();
     }
 
-    // Цонх чирж зөөх (Drag & Drop)
+    // Drag & Drop
     let dragWin = null, offsetX = 0, offsetY = 0;
-
     function startDrag(e, id) {
       if (e.target.tagName === 'BUTTON') return;
       dragWin = document.getElementById(id);
+      if (dragWin.classList.contains('maximized')) return;
       dragWin.style.zIndex = ++topZ;
       offsetX = e.clientX - dragWin.offsetLeft;
       offsetY = e.clientY - dragWin.offsetTop;
     }
-
     document.addEventListener('mousemove', (e) => {
       if (!dragWin) return;
       dragWin.style.left = (e.clientX - offsetX) + 'px';
       dragWin.style.top = Math.max(0, e.clientY - offsetY) + 'px';
     });
+    document.addEventListener('mouseup', () => dragWin = null);
 
-    document.addEventListener('mouseup', () => {
-      dragWin = null;
-    });
+    // ---------- Notepad ----------
+    const notepadText = document.getElementById('notepadText');
+    function saveNote() {
+      if (currentNoteRef) {
+        currentNoteRef.content = notepadText.value;
+        saveFS();
+        alert(`"${currentNoteRef.name}" хадгалагдлаа!`);
+      } else {
+        localStorage.setItem('miniOsNote', notepadText.value);
+        alert('Тэмдэглэл хадгалагдлаа!');
+      }
+    }
+    function downloadNote() {
+      const blob = new Blob([notepadText.value], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = currentNoteRef ? currentNoteRef.name : 'note.txt';
+      a.click();
+    }
 
-    // Wallpaper солих
-    const savedWp = localStorage.getItem('miniOsWallpaper');
+    // ---------- Calculator ----------
+    const calcDisplay = document.getElementById('calcDisplay');
+    function calcAdd(val) { calcDisplay.value += val; }
+    function calcClear() { calcDisplay.value = ''; }
+    function calcEval() {
+      try { calcDisplay.value = eval(calcDisplay.value) ?? ''; }
+      catch { calcDisplay.value = 'Алдаа'; }
+    }
+
+    // ---------- Terminal ----------
+    function handleTermKey(e) {
+      if (e.key !== 'Enter') return;
+      const input = e.target;
+      const cmd = input.value.trim();
+      const out = document.getElementById('termOutput');
+      const row = input.parentElement;
+
+      const echo = document.createElement('div');
+      echo.className = 'term-line';
+      echo.innerHTML = `<span class="term-prompt">student@novaos:~$</span> ${cmd}`;
+      out.insertBefore(echo, row);
+
+      let res = '';
+      if (cmd === 'help') res = 'Командууд: help, ls, date, whoami, clear';
+      else if (cmd === 'ls') res = fs.children.map(c => (c.type === 'folder' ? '[DIR] ' : '') + c.name).join('   ') || '(хоосон)';
+      else if (cmd === 'date') res = new Date().toString();
+      else if (cmd === 'whoami') res = 'student';
+      else if (cmd === 'clear') {
+        Array.from(out.querySelectorAll('.term-line')).forEach(l => l.remove());
+        input.value = '';
+        return;
+      } else if (cmd !== '') res = `Команд олдсонгүй: ${cmd}`;
+
+      if (res) {
+        const resp = document.createElement('div');
+        resp.className = 'term-line';
+        resp.textContent = res;
+        out.insertBefore(resp, row);
+      }
+      input.value = '';
+      out.scrollTop = out.scrollHeight;
+    }
+
+    // ---------- Wallpaper ----------
+    const savedWp = localStorage.getItem('novaOsWallpaper');
     if (savedWp) {
       document.body.style.background = savedWp;
       document.body.style.backgroundSize = 'cover';
       document.body.style.backgroundPosition = 'center';
     }
-
     function setWallpaper(bg) {
       document.body.style.background = bg;
       document.body.style.backgroundSize = 'cover';
       document.body.style.backgroundPosition = 'center';
-      localStorage.setItem('miniOsWallpaper', bg);
+      localStorage.setItem('novaOsWallpaper', bg);
     }
-
     function uploadWallpaper(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
-        const bgUrl = `url('${e.target.result}') center/cover no-repeat`;
-        setWallpaper(bgUrl);
-      };
+      reader.onload = (e) => setWallpaper(`url('${e.target.result}') center/cover no-repeat`);
       reader.readAsDataURL(file);
     }
 
-    // Notepad хадгалах / татах
-    const notepadText = document.getElementById('notepadText');
-    notepadText.value = localStorage.getItem('miniOsNote') || '';
-
-    function saveNote() {
-      localStorage.setItem('miniOsNote', notepadText.value);
-      alert('Тэмдэглэл хадгалагдлаа!');
-    }
-
-    function downloadNote() {
-      const blob = new Blob([notepadText.value], { type: 'text/plain' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'note.txt';
-      a.click();
-    }
-
-    // Calculator
-    const calcDisplay = document.getElementById('calcDisplay');
-    function calcAdd(val) { calcDisplay.value += val; }
-    function calcClear() { calcDisplay.value = ''; }
-    function calcEval() {
-      try {
-        calcDisplay.value = eval(calcDisplay.value) ?? '';
-      } catch {
-        calcDisplay.value = 'Алдаа';
-      }
-    }
-
-    // Taskbar & Task Manager шинэчлэх
+    // ---------- Taskbar & Task Manager ----------
     function refreshSystemUI() {
       const openWins = Array.from(document.querySelectorAll('.window.open'));
       const taskbarApps = document.getElementById('taskbarApps');
@@ -636,46 +994,43 @@
 
       taskbarApps.innerHTML = '';
       taskList.innerHTML = '';
+      document.getElementById('procStat').textContent = openWins.length;
 
       if (openWins.length === 0) {
-        taskList.innerHTML = '<div style="color:#888; font-size:13px;">Нээлттэй апп алга.</div>';
+        taskList.innerHTML = '<div style="color:#6b7280; font-size:13px;">Нээлттэй апп алга.</div>';
       }
 
       openWins.forEach(win => {
         const name = win.getAttribute('data-name');
         const isMin = win.classList.contains('minimized');
 
-        // Taskbar товч
         const tbBtn = document.createElement('button');
         tbBtn.className = 'tb-app' + (isMin ? ' is-minimized' : '');
         tbBtn.textContent = name;
         tbBtn.onclick = () => toggleTaskbarApp(win.id);
         taskbarApps.appendChild(tbBtn);
 
-        // Task Manager мөр
         const row = document.createElement('div');
         row.className = 'task-item';
-        const status = isMin ? ' (Minimized)' : '';
-        row.innerHTML = `<span>${name}<small style="color:#888;">${status}</small></span><button class="btn btn-danger" onclick="closeApp('${win.id}')">End Task</button>`;
+        row.innerHTML = `<span>${name}<small style="color:#6b7280;">${isMin ? ' (Minimized)' : ''}</small></span><button class="btn btn-danger" onclick="closeApp('${win.id}')">End Task</button>`;
         taskList.appendChild(row);
       });
 
-      // CPU/RAM ачаалал
-      document.getElementById('cpuStat').textContent = (5 + openWins.length * 9 + Math.floor(Math.random() * 5)) + '%';
-      document.getElementById('ramStat').textContent = (18 + openWins.length * 14) + '%';
+      document.getElementById('cpuStat').textContent = (6 + openWins.length * 8 + Math.floor(Math.random() * 5)) + '%';
+      document.getElementById('ramStat').textContent = (16 + openWins.length * 11) + '%';
     }
 
-    // Цаг болон огноо
     function updateClock() {
       const now = new Date();
       const time = now.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' });
       const date = now.toLocaleDateString('mn-MN');
-      document.getElementById('clock').innerHTML = `${time}<br><span style="font-size:11px; color:#ccc;">${date}</span>`;
+      document.getElementById('clock').innerHTML = `${time}<br><span style="color:#cbd5e1;">${date}</span>`;
     }
+
     setInterval(updateClock, 1000);
     updateClock();
+    renderDesktop();
     refreshSystemUI();
   </script>
-
 </body>
 </html>
